@@ -1,16 +1,48 @@
-# Villagers & Thief 1.3.0 详细机制参考
+# Villagers & Thief 1.4.0 详细机制参考
 
 三个模组合并后的**单个 Fabric 模组**，面向 Minecraft Java Edition **26.3**。最终只需要安装一个 jar：
 
-- 成品：[`build/libs/villagers-and-thief-1.3.0.jar`](build/libs/villagers-and-thief-1.3.0.jar)
-- 源码包：[`build/libs/villagers-and-thief-1.3.0-sources.jar`](build/libs/villagers-and-thief-1.3.0-sources.jar)
+- 成品：[`build/libs/villagers-and-thief-1.4.0.jar`](build/libs/villagers-and-thief-1.4.0.jar)
+- 源码包：[`build/libs/villagers-and-thief-1.4.0-sources.jar`](build/libs/villagers-and-thief-1.4.0-sources.jar)
 - 合并来源：Durability20x 1.1.0（MIT）、LockedChest 1.5.0（CC0-1.0）、GuardVillagers 2.2.1-26.3（MIT，原项目 MrSterner）
 
 ## 合并说明
 
 这不是把三个 jar 简单打进一个 jar-in-jar，而是把三个项目的 Java 源码、Mixins 和资源合并到同一个 `guardvillagers` 模组中：
 
-- 模组 ID 沿用 `guardvillagers` 以兼容旧存档和配置，版本为 `1.3.0`，显示名“Villagers & Thief”。
+- 模组 ID 沿用 `guardvillagers` 以兼容旧存档和配置，版本为 `1.4.0`，显示名“Villagers & Thief”。
+
+## 1.4.0 五色保险柜、重做战利品表与免费铁砧
+
+- **只保留五种机构**：`LockedChestMod.ACTIVE_COLORS = [WHITE, LIGHT_GRAY, GREEN, PURPLE, PINK]`。`ModBlocks`、`ModItems`、`ThiefTrades`、`GuardTierLoot`、创意标签页和 `SafeLoot` 都只遍历这个列表，因此只注册以下五种保险柜方块、五种箱子和五种对应钥匙卡；旧版其余 11 色的方块/物品、模型、贴图、语言键及 `mineable/axe` 标签引用已移除。
+  - 白色 = 射击训练中心
+  - 浅灰色 = 治安部
+  - 绿色 = 爆破工程队
+  - 紫色 = 附魔研究院
+  - 粉色 = 医疗救援队
+- **五张新战利品表**（仍固定填满 9 格，并追加原有 1 格通用补给装备池）：
+  - **射击训练中心（WHITE）**：签名单品池 1 次，必然是高级附魔弓（力量 V、冲击 II、火矢 I、耐久 III）或高级附魔弩（快速装填 III、多重射击 I、耐久 III、经验修补 I）；主池 4–5 次，包含普通箭 12–16（权重 10）、伤害药水箭 8–12（权重 6）、强效伤害药水箭 8–12（权重 6）；填充物为 8–16 普通箭、6–12 伤害/强效伤害药水箭。
+  - **治安部（LIGHT_GRAY）**：签名单品池 1 次，为高级附魔的钻石/下界合金剑或斧；主池 3–4 次，为高级附魔的钻石/下界合金盔甲（权重较高）以及剑/斧；填充物也全是高级附魔的钻石/下界合金盔甲。高级附魔由固定词条提供：剑为锋利 V、火焰附加 II、抢夺 III、耐久 III、经验修补 I；斧为锋利 V、效率 V、时运 III、耐久 III；四件盔甲统一保护 IV、耐久 III、经验修补 I，并按部位追加水下呼吸 III/水下速掘、荆棘 III、迅捷潜行 III、摔落缓冲 IV/深海探索者 III；下界合金版本保持同样词条。**独有 0.1%** 概率把最后一格替换为 **耐久 X + 经验修补 X** 宝藏附魔书（`TREASURE_BOOK_CHANCE = 0.001F`）。
+  - **爆破工程队（GREEN）**：保底 5–8 个 TNT、1 把打火石；主池 2–3 次为高级附魔的钻石/下界合金镐/锹/锄/斧（效率 V、时运 III、耐久 III；斧为锋利 V、效率 V、时运 III、耐久 III）；填充物为 2–5 个 TNT、1 把打火石、2–6 个火药。
+  - **附魔研究院（PURPLE）**：保底 8–12 颗末影珍珠；主池 3–4 次为附魔之瓶 8–16 或末影珍珠 4–8；填充物为附魔之瓶 6–12 或末影珍珠 2–4，所以每箱至少有大量附魔之瓶（测试要求 ≥24 瓶）和末影珍珠（测试要求 ≥8 颗）。**10%** 概率（`MENDING_UNBREAKING_BOOK_CHANCE = 0.10F`）把最后一格替换为 **经验修补 I + 耐久 III** 附魔书；该判定仅紫色箱子执行。
+  - **医疗救援队（PINK）**：药水池 1–2 次，为强效（II 级）力量、再生、瞬间治疗的普通/喷溅药水；保底金色食物池 1 次：金苹果 1–2（权重 3）或金胡萝卜 3–6（权重 4）；主池 2–3 次继续给二级药水或金苹果/金胡萝卜；填充物为金胡萝卜、金苹果、强效治疗/再生喷溅药水。**5%** 概率（`MEDICAL_RARE_CHANCE = 0.05F`）把最后一格替换为不死图腾或附魔金苹果（各 50%）。
+- **免费铁砧**：新增 [`AnvilMenuMixin`](src/main/java/dev/sterner/guardvillagers/mixin/AnvilMenuMixin.java) 并加入 `guardvillagers.mixins.json`：
+  - `onTake` 中对 `Player.giveExperienceLevels(I)V` 的调用被重定向为空操作，拿取结果不再扣等级；
+  - `mayPickup` 只要求存在可拿结果（内部 `cost > 0`），不再要求玩家等级足够；
+  - `getCost()` 返回 0，界面不显示经验花费；
+  - `createResult` 中第二处 `Player.hasInfiniteMaterials()`（专门用于“花费 ≥ 40 级就清空结果”的判定）被重定向为 true，移除等级上限；第一处判断保持不变，不改变创造模式判断和物品/等级消耗规则。
+  - 铁砧仍会正常消耗修理材料、合并物品，铁砧自身损坏概率不变。
+
+## 1.3.2 守卫举盾修复
+
+- **盾牌不扣耐久**：26.3 的 `BlocksAttacks.hurtBlockingItem` 只在格挡者是 `Player` 时调用 `item.hurtAndBreak`；守卫是普通 `Mob`，所以原版格挡路径不会磨损守卫的盾牌。`GuardEntity.applyItemBlocking` 现在在成功格挡后，读取盾牌 `BLOCKS_ATTACKS` 的 `ItemDamageFunction`（盾牌阈值 3，伤害低于 3 不磨损；达到阈值按 `floor(1 + 格挡伤害)` 计算），再对实际正在使用的盾牌调用 `hurtAndBreak(..., 副手槽位)`；共享的 5 倍耐久 Mixin 会在后面把损耗乘 5。该路径覆盖近战和弹射物格挡。
+- **盔甲被误扣**：`GuardEntity.hurtArmor` 原条件为 `damage >= 0.0F`，并把小于 1 的伤害夹到 1，因此被完全格挡后传入的 0 伤害仍会让四件盔甲各扣耐久。现改为 `damage > 0.0F`，完整格挡时盔甲不再受损；未被完全挡住的剩余伤害仍按原规则磨损盔甲。
+- **回归验证**：真实 `GuardEntity` 持盾并开启格挡，挡下 6 点近战伤害后生命不变、盾牌恰好扣 35 点耐久（7 × 5）、四件铁甲耐久均为 0。
+
+## 1.3.1 结构展示架与奖励箱修复
+
+- **展示架掉落**：物品展示框的 `Facing` 使用 `Direction.LEGACY_ID_CODEC`（3D 方向序号，南 = 3），旧模板误写为 0（DOWN），展示框实际朝下、并未挂在墙上。`ItemFrame` 每 100 tick 执行一次 `survives()` 支撑检查，发现背后的方块不是实体墙后就把展示框掉落；20 tick 的旧测试正好看不到这一步。现在模板生成器写入 `Facing=3`（SOUTH），结构旋转仍由 `HangingEntity.rotate` 正确旋转方向；所有守卫基地密室的钥匙卡展示框都能稳定留在北墙上，钥匙卡仍可正常取下。
+- **结构锁箱为空**：`LockedChestBlockEntity.pendingStructureLoot` 原来只存在于内存中：结构生成后若区块在首个服务端 tick 前保存/卸载，`StructureLoot` 标记就丢失，重新加载后的箱子永久为空。现在 `saveAdditional` 在待生成期间把 `StructureLoot=true` 持久化；`ensureStructureLoot(ServerLevel)` 由 tick 和玩家交互两条路径调用，生成成功后清除标记并保存内容。没有该标记、但处于上锁且为空的旧版结构奖励箱，在 `loadAdditional` 中也会被识别为待补发一次战利品，因此旧存档里已生成但为空的奖励箱重新加载后能自动补上；已经解锁的箱子不会被误补发或重置。
 
 ## 1.3.0 新手礼包
 
@@ -122,16 +154,16 @@
 
 ## 1.1.0 战利品调整
 
-- **保险柜偏食物、武器、盔甲**：`SafeLoot` 在原有每个机构主题池之外，给全部 16 色保险柜追加一个 1–1 次掷骰的通用池 `SafeLoot.provisionsAndEquipmentPool()`。该池条目只含食物、武器、盔甲，权重约为食物 59%、武器 19%、盔甲 22%。原主题池、签名单品和填充池不变，保险柜仍固定输出 9 格；内部测试确认通用池被全部 16 张表包含。
-- **治安部宝藏附魔书**：治安部对应 `DyeColor.LIGHT_GRAY`。每次生成治安部保险柜并在原有内容填满后，额外独立判定 `TREASURE_BOOK_CHANCE = 0.001F`（0.1%，约千分之一）；命中时把最后一格填充替换为附魔书，附魔为 **耐久 X（10 级）+ 经验修补 X（10 级）**，两个等级都写入 `DataComponents.STORED_ENCHANTMENTS`。其他 15 种颜色不执行该判定，普通随机附魔书也不会同时带这两个 10 级附魔。
+- **保险柜偏食物、武器、盔甲**：`SafeLoot` 在原有每个机构主题池之外，给每个保险柜追加一个 1–1 次掷骰的通用池 `SafeLoot.provisionsAndEquipmentPool()`。该池条目只含食物、武器、盔甲，权重约为食物 59%、武器 19%、盔甲 22%。原主题池、签名单品和填充池不变，保险柜仍固定输出 9 格。1.4.0 起只保留五种机构，内部测试确认这五张表都包含通用池。
+- **治安部宝藏附魔书**：治安部对应 `DyeColor.LIGHT_GRAY`。每次生成治安部保险柜并在原有内容填满后，额外独立判定 `TREASURE_BOOK_CHANCE = 0.001F`（0.1%，约千分之一）；命中时把最后一格填充替换为附魔书，附魔为 **耐久 X（10 级）+ 经验修补 X（10 级）**，两个等级都写入 `DataComponents.STORED_ENCHANTMENTS`。1.4.0 起其他四种颜色不执行该判定，普通附魔书也不会同时带这两个 10 级附魔。
 - **守卫武器额外掉落**：`GuardTierLoot.rollWeaponDrops` 读取守卫主手：主手为弓或弩 → 掉落 5–20 根箭；其余近战形态（剑、斧、只拿盾牌或空手）→ 掉落 5–10 个圆石。每名守卫必掉其中一叠，独立于原有按等级的绿宝石/稀有物掉落。
 
 ## 1.2.0 世界结构
 
 - **自然生成**：四个结构共用 `guard_settlements` 结构集（`data/guardvillagers/worldgen/structure_set/guard_settlements.json`），`random_spread` 参数 `spacing=28`、`separation=10`、`salt=271828182`，权重为一级营地 4、二级基地 3、三级要塞 2、小偷之家 3。适合群系由 `#guardvillagers:has_structure/guard_settlements` 指定：平原、向日葵平原、草甸、雪原、樱花林，以及 `#minecraft:is_forest`、`#minecraft:is_taiga`、`#minecraft:is_savanna`、`#minecraft:is_jungle`。
 - **四种模板**：
-  - `tier1_guard_camp`（17×6×19）：木栅栏营地、两顶布棚、篝火、干草/木桶/工作台；**3 名一级守卫**。北侧石砖奖励密室由普通橡木门封闭，内有 **1 只棕色锁箱 + 2 张棕色钥匙卡**（物品展示框挂在北墙）。
-  - `tier2_guard_base`（25×8×25）：石砖外墙、垛口、四座角部瞭望塔、圆石与深板岩主楼；**4 名二级守卫**。主楼内以深色橡木门隔出奖励密室，内有 **2 只灰色锁箱 + 2 张灰色钥匙卡**；前厅另有工作台、酿造台和普通补给箱。
+  - `tier1_guard_camp`（17×6×19）：木栅栏营地、两顶布棚、篝火、干草/木桶/工作台；**3 名一级守卫**。北侧石砖奖励密室由普通橡木门封闭，内有 **1 只白色（射击训练中心）锁箱 + 2 张白色钥匙卡**（物品展示框挂在北墙）。
+  - `tier2_guard_base`（25×8×25）：石砖外墙、垛口、四座角部瞭望塔、圆石与深板岩主楼；**4 名二级守卫**。主楼内以深色橡木门隔出奖励密室，内有 **2 只绿色（爆破工程队）锁箱 + 2 张绿色钥匙卡**；前厅另有工作台、酿造台和普通补给箱。
   - `tier3_guard_fortress`（35×12×35）：深板岩/磨制黑石外墙、垛口、四座角塔、中央主楼；**5 名三级守卫**。主楼北侧的铁门密室门旁有石质按钮，按下按钮开启铁门；室内 **3 只浅灰色（治安部）锁箱 + 3 张浅灰色钥匙卡**，锁箱走正常 `SafeLoot` 规则，因此治安部箱子有 0.1% 概率出现耐久 X + 经验修补 X 宝藏书。
   - `thief_house`（17×8×15）：深色橡木/云杉木小屋，深板岩瓦屋顶，内有黑羊毛、地毯、木桶、酿造台、讲台和普通木箱；**6 名小偷**（`lockedchest:thief`，`NoAI=1`、`PersistenceRequired=1`，不会乱跑或自然消失，但仍可交易）。
 - **奖励箱生成机制**：结构模板里的锁箱方块携带 `StructureLoot: 1` 的方块实体 NBT；`LockedChestBlockEntity.loadAdditional` 读取该标记，首个服务端 tick 在 `generateSafeLootIfEligible` 中调用正常 `SafeLoot.generate`，生成完整的 9 格按颜色主题战利品（含 0.1% 治安部宝藏书判定），之后标记清空，不会重复刷新。玩家正常放置的锁箱不带该标记，仍只在放置时生成一次。奖励箱保持上锁状态。
@@ -156,12 +188,12 @@
 ## 其他合并保留内容
 
 - **5 倍耐久与磨损外观**：所有普通物品耐久消耗 ×5；盔甲/武器/工具 5 个磨损阶段贴图（物品栏、手持、掉落物、穿在守卫/玩家/盔甲架身上的对应层）；盗贼/守卫相关物品只要属于原版可损坏物品也遵循该耐久逻辑。特殊渲染器例外仍与 1.1.0 版 README 一致（盾牌、三叉戟特殊 3D 状态、自定义披风鞘翅覆盖层）。
-- **LockedChest**：16 种机构颜色 3×3 保险柜、16 种匹配钥匙卡、黑色衣服小偷（15 分钟期望生成一次、无羊驼）、9 格主题奖励池 + 通用补给武器装备池、开关箱动画/音效、隐藏内容提示等全部保留；新价格 40–64 / 10–20 绿宝石（原价）。
+- **LockedChest**：五种机构颜色 3×3 保险柜、五种匹配钥匙卡、黑色衣服小偷（15 分钟期望生成一次、无羊驼）、9 格主题奖励池 + 通用补给武器装备池、开关箱动画/音效、隐藏内容提示等保留；新价格 40–64 / 10–20 绿宝石（原价）。1.4.0 起不再注册其余 11 色，旧存档中对应的移除物品会变空。
 - **GuardVillagers**：三级守卫、食物/饥饿、治疗、AI、声望、巡逻/跟随、界面等全部保留。2.2.1 的客户端装备镜像同步修复也包含在合并版中。
 
 ## 验证
 
-服务端 GameTest（[`WantedMechanicsGameTests`](src/gametest/java/dev/sterner/guardvillagers/test/WantedMechanicsGameTests.java) 和原有 [`GuardVillagersGameTests`](src/gametest/java/dev/sterner/guardvillagers/test/GuardVillagersGameTests.java)）全部通过（日志显示 15 个测试，含框架测试，全部 required tests passed）：
+服务端 GameTest（[`WantedMechanicsGameTests`](src/gametest/java/dev/sterner/guardvillagers/test/WantedMechanicsGameTests.java) 和原有 [`GuardVillagersGameTests`](src/gametest/java/dev/sterner/guardvillagers/test/GuardVillagersGameTests.java)）全部通过（日志显示 19 个测试，含框架测试，全部 required tests passed）：
 
 1. **通缉等级扫描**：空背包 0；已打开箱子/已用卡 1；未用卡 2；未开启箱子 3；混合携带取最高；覆盖主背包、快捷栏、副手槽、无关物品为 0。
 2. **守卫分等级掉落**：4,000 次随机滚动验证一级 2–3 绿宝石无稀有；二级 3–4 绿宝石 + 约 1/20 稀有；三级 5–6 绿宝石 + 约 1/10 稀有；稀有物必为未开启锁箱或 1 次新卡；另创建一/二/三级真实 `GuardEntity` 并调用其 `dropCustomDeathLoot` 使用的 `rollWantedDropStacks`，检查三级守卫各自的合并掉落结果。
@@ -171,12 +203,16 @@
 6. **5 倍耐久**：验证钻石剑每点损耗变为 5、钻石护腿两点损耗变为 10、打火石 64 耐久在第 13 次原版损耗时损坏，以及守卫护甲同样按 5 倍扣除耐久。
 7. **真实开锁入口**：用 `FakePlayer` 对真实放置的锁箱使用匹配钥匙卡，确认真实 `LockedChestBlock.useItemOn` 入口能解锁并消耗一次钥匙卡；再次打开已解锁箱子不会扣新卡。若随机触发通缉事件，测试会清理产生的事件守卫。
 8. **守卫弓手崩溃回归**：直接调用 `GuardEntity.performRangedAttack`（此时 `useItem` 为空，复现 `RangedBowAttackPassiveGoal` 的实际调用时机），确认不再抛出 `Invalid weapon firing an arrow`，能生成箭实体并把弓损坏 5 点（5 倍耐久）。
-9. **巡逻弓手 AI 回归**：在真实服务端 tick 下生成处于 `isPatrolling()` 状态的持弓守卫，把目标放在 18 格外的僵尸上，确认守卫会向目标靠近至少 0.5 格、真的射出箭、不会进入近战目标，并用掉至少 5 点弓耐久。
-10. **保险柜战利品偏向与宝藏书**：验证通用池只产出食物/武器/盔甲，且食物权重最高、武器与盔甲权重都大于 0；16 张保险柜表都包含通用池并仍生成 9 格；12,000 枚治安部保险柜样本中出现耐 10 + 经验修补 10 的附魔书，其他 15 色各 100 个样本均未出现，且其他颜色即使有普通附魔书也不满足双 10 附魔。
+9. **弓手目标选择回归**：持弓守卫面对近处僵尸时 `GuardEntityMeleeGoal.canUse()` 必须为 false；持剑守卫在同样场景下必须仍能选择近战目标。该断言不依赖远处 GameTest 区块的实体 tick。
+10. **保险柜战利品偏向与宝藏书**：验证通用池只产出食物/武器/盔甲，且食物权重最高、武器与盔甲权重都大于 0；五张保险柜表都包含通用池并仍生成 9 格；12,000 枚治安部保险柜样本中出现耐 10 + 经验修补 10 的附魔书，其他颜色样本均未出现，且其他颜色即使有附魔书也不满足双 10 附魔。
 11. **守卫武器掉落**：200 次随机滚动验证弓/弩掉 5–20 根箭、剑/空手掉 5–10 个圆石；并为持弓、持弩、持剑和空手的真实 `GuardEntity` 调用 `rollWantedDropStacks`，检查合并掉落中的箭或圆石数量，且远程与近战两类不会串掉。
 12. **新手礼包一次性发放**：对新的测试玩家验证首次调用 `StarterKit.giveIfEligible` 会写入 `guardvillagers:starter_kit_received`，铁剑/弓/箭/盾牌/四件皮革护甲/面包/熟牛肉/火把数量全部准确；第二次调用返回 false 且不复制任何物品。
+13. **结构锁箱持久化与旧箱恢复**：把带 `StructureLoot` 标记的锁箱序列化验证标记会保留；调用 `ensureStructureLoot` 后生成非空战利品、标记清除、再次调用不重掷。另用空 NBT 载入一个旧版空锁箱，验证其被识别为待补发并恢复一份战利品。
+14. **守卫举盾耐久**：真实 `GuardEntity` 副手持盾、开启格挡并等待 0.25 秒格挡延迟后，承受 6 点近战攻击，验证生命不变、盾牌扣 35 点耐久（5 倍于原版 7 点）、头/胸/腿/脚四件铁甲耐久均不变。
+15. **五色保险柜与主题战利品**：验证 `ACTIVE_COLORS`、方块、箱子物品、钥匙卡物品和战利品表都只剩白/浅灰/绿/紫/粉五色；80 箱射击训练中心样本均含高级附魔弓/弩和 ≥30 根箭或药水箭；80 箱治安部样本均含高级附魔下界/钻石武器和盔甲；80 箱爆破工程队样本均含 TNT、打火石和高级附魔下界/钻石工具；4000 箱附魔研究院样本都含 ≥24 瓶附魔之瓶和 ≥8 颗末影珍珠，其中约 10% 出现经验修补 I + 耐久 III 书；4000 箱医疗救援队样本都含二级力量/再生/瞬间治疗药水和金苹果或金胡萝卜，其中约 5% 出现不死图腾或附魔金苹果。
+16. **免费铁砧**：构造一把受损钻石剑加一颗钻石的修理配方，玩家经验等级为 0，确认能生成修理结果、界面花费为 0、结果可被拿取，拿取后经验等级仍为 0。高花费组合的 40 级上限由 `AnvilMenuMixin.createResult` 的 `hasInfiniteMaterials` 重定向解除。
 
-真实 Minecraft 26.3 客户端测试（[`GuardVillagersClientGameTest`](src/gametest/java/dev/sterner/guardvillagers/test/GuardVillagersClientGameTest.java)）在合并后的单模组上启动通过，客户端加载 `guardvillagers 1.3.0`（显示名 Villagers & Thief），覆盖首次进存档的初始物资与重复发放检查、三级守卫与界面、五波通缉事件及 Boss 条、通关后的永久小偷英雄效果、自然巡逻队生成、带英雄折扣的小偷交易界面，以及四个结构的模板放置与真实 `jigsaw` 生成测试。四个结构测试都会检查对应等级守卫/小偷数量（小偷之家为 6 名 `NoAI` 小偷）；三座守卫基地的模板测试还会检查保护颜色、上锁状态、战利品已生成、钥匙卡的机构匹配与剩余次数 1；对应截图保存在 `docs/structure-tier1-camp.png`、`docs/structure-tier2-base.png`、`docs/structure-tier3-fortress.png`、`docs/structure-thief-house.png`。此前对三个独立 jar 的三模组联测验证了“玩家铁剑攻击守卫 → 护甲按倍率磨损 → 死亡掉落保留耐久”的完整渲染链路，合并保留了该修复和全部相关代码；当前耐久倍率为 **5 倍**。
+真实 Minecraft 26.3 客户端测试（[`GuardVillagersClientGameTest`](src/gametest/java/dev/sterner/guardvillagers/test/GuardVillagersClientGameTest.java)）在合并后的单模组上启动通过，客户端加载 `guardvillagers 1.4.0`（显示名 Villagers & Thief），覆盖首次进存档的初始物资与重复发放检查、三级守卫与界面、五波通缉事件及 Boss 条、通关后的永久小偷英雄效果、自然巡逻队生成、带英雄折扣的小偷交易界面，以及四个结构（白色营地、绿色基地、浅灰色要塞奖励箱）的模板放置与真实 `jigsaw` 生成测试。结构模板测试在放置后等待 130 tick、真实结构生成测试等待 120 tick（超过物品展示框每 100 tick 的支撑检查），再确认展示框没有掉落、钥匙卡匹配；同时确认三座守卫基地的锁箱颜色正确、仍上锁且已生成非空战利品、四个结构对应等级守卫/小偷数量正确（小偷之家为 6 名 `NoAI` 小偷）。对应截图保存在 `docs/structure-tier1-camp.png`、`docs/structure-tier2-base.png`、`docs/structure-tier3-fortress.png`、`docs/structure-thief-house.png`。此前对三个独立 jar 的三模组联测验证了“玩家铁剑攻击守卫 → 护甲按倍率磨损 → 死亡掉落保留耐久”的完整渲染链路，合并保留了该修复和全部相关代码；当前耐久倍率为 **5 倍**。
 
 未做的验证：没有真实等待 20 分钟去统计自然巡逻队刷新次数（用固定随机分布的频率/数量测试代替）；没有在真实客户端手动点击保险柜去等待 10% 通缉触发（测试直接验证概率函数、事件流程和解锁代码调用点）；没有逐一验证每种机构颜色锁箱/钥匙卡掉落的视觉贴图；也没有做服务器重启中途保存五波事件的持久化（事件设计为重启取消）。
 
@@ -188,4 +224,4 @@
 ..\.tools\gradle-9.9.4\bin\gradle.bat --no-daemon --console=plain --init-script ..\.tools\init-mirror.gradle build
 ```
 
-需要 JDK 25、Gradle 9.9.4、Fabric API 0.170.0+26.3。最终交付只安装一个 `villagers-and-thief-1.3.0.jar`。
+需要 JDK 25、Gradle 9.9.4、Fabric API 0.170.0+26.3。最终交付只安装一个 `villagers-and-thief-1.4.0.jar`。
