@@ -1,16 +1,20 @@
-# Villagers & Thief 1.0.0 详细机制参考
+# Villagers & Thief 1.0.2 详细机制参考
 
 三个模组合并后的**单个 Fabric 模组**，面向 Minecraft Java Edition **26.3**。最终只需要安装一个 jar：
 
-- 成品：[`build/libs/villagers-and-thief-1.0.0.jar`](build/libs/villagers-and-thief-1.0.0.jar)
-- 源码包：[`build/libs/villagers-and-thief-1.0.0-sources.jar`](build/libs/villagers-and-thief-1.0.0-sources.jar)
+- 成品：[`build/libs/villagers-and-thief-1.0.2.jar`](build/libs/villagers-and-thief-1.0.2.jar)
+- 源码包：[`build/libs/villagers-and-thief-1.0.2-sources.jar`](build/libs/villagers-and-thief-1.0.2-sources.jar)
 - 合并来源：Durability20x 1.1.0（MIT）、LockedChest 1.5.0（CC0-1.0）、GuardVillagers 2.2.1-26.3（MIT，原项目 MrSterner）
 
 ## 合并说明
 
 这不是把三个 jar 简单打进一个 jar-in-jar，而是把三个项目的 Java 源码、Mixins 和资源合并到同一个 `guardvillagers` 模组中：
 
-- 模组 ID 沿用 `guardvillagers` 以兼容旧存档和配置，版本为 `1.0.0`，显示名“Villagers & Thief”。
+- 模组 ID 沿用 `guardvillagers` 以兼容旧存档和配置，版本为 `1.0.2`，显示名“Villagers & Thief”。
+
+## 1.0.2 崩溃修复
+
+修复崩溃报告中的 `IllegalArgumentException: Invalid weapon firing an arrow`：守卫弓手的 AI 会先调用 `stopUsingItem()`，随后才调用 `GuardEntity.performRangedAttack`。旧代码把此时已经为空的 `getUseItem()` 当作 `firedFromWeapon` 传给 `ProjectileUtil.getMobArrow`；26.3 的 `AbstractArrow` 会拒绝空发射武器并抛出异常，导致服务端 tick 崩溃。现在改为从实际持弓的手读取 `bowStack`，用弓作为发射武器，同时从弓读取力量/火焰附魔，并正确扣除弓的耐久。
 - 三个初始化入口都在同一个 jar 中执行：`GuardVillagers`、`LockedChestMod`、`Durability20xMod`；客户端入口为 `GuardVillagersClient` 和 `LockedChestClient`。
 - Mixin 配置同时包含 `guardvillagers.mixins.json` 和 `durability20x.mixins.json`。
 - 锁箱、钥匙卡、小偷、新效果的注册 ID 仍使用原来的命名空间（例如 `lockedchest:*`、`guardvillagers:thief_hero`），以保持旧存档方块/物品引用兼容；Durability20x 的物品模型覆盖和贴图资源路径保持不变。
@@ -120,21 +124,24 @@
 
 ## 其他合并保留内容
 
-- **Durability20x**：所有普通物品耐久消耗 ×20；盔甲/武器/工具 5 个磨损阶段贴图（物品栏、手持、掉落物、穿在守卫/玩家/盔甲架身上的对应层）；盗贼/守卫相关物品只要属于原版可损坏物品也遵循该耐久逻辑。特殊渲染器例外仍与 1.1.0 版 README 一致（盾牌、三叉戟特殊 3D 状态、自定义披风鞘翅覆盖层）。
+- **5 倍耐久与磨损外观**：所有普通物品耐久消耗 ×5；盔甲/武器/工具 5 个磨损阶段贴图（物品栏、手持、掉落物、穿在守卫/玩家/盔甲架身上的对应层）；盗贼/守卫相关物品只要属于原版可损坏物品也遵循该耐久逻辑。特殊渲染器例外仍与 1.1.0 版 README 一致（盾牌、三叉戟特殊 3D 状态、自定义披风鞘翅覆盖层）。
 - **LockedChest**：16 种机构颜色 3×3 保险柜、16 种匹配钥匙卡、黑色衣服小偷（15 分钟期望生成一次、无羊驼）、9 格主题奖励池、开关箱动画/音效、隐藏内容提示等全部保留；新价格 40–64 / 10–20 绿宝石（原价）。
 - **GuardVillagers**：三级守卫、食物/饥饿、治疗、AI、声望、巡逻/跟随、界面等全部保留。2.2.1 的客户端装备镜像同步修复也包含在合并版中。
 
 ## 验证
 
-服务端 GameTest（[`WantedMechanicsGameTests`](src/gametest/java/dev/sterner/guardvillagers/test/WantedMechanicsGameTests.java) 和原有 [`GuardVillagersGameTests`](src/gametest/java/dev/sterner/guardvillagers/test/GuardVillagersGameTests.java)）全部通过（日志显示 8 个测试，含框架测试，全部 required tests passed）：
+服务端 GameTest（[`WantedMechanicsGameTests`](src/gametest/java/dev/sterner/guardvillagers/test/WantedMechanicsGameTests.java) 和原有 [`GuardVillagersGameTests`](src/gametest/java/dev/sterner/guardvillagers/test/GuardVillagersGameTests.java)）全部通过（日志显示 11 个测试，含框架测试，全部 required tests passed）：
 
 1. **通缉等级扫描**：空背包 0；已打开箱子/已用卡 1；未用卡 2；未开启箱子 3；混合携带取最高；覆盖主背包、快捷栏、副手槽、无关物品为 0。
 2. **守卫分等级掉落**：4,000 次随机滚动验证一级 2–3 绿宝石无稀有；二级 3–4 绿宝石 + 约 1/20 稀有；三级 5–6 绿宝石 + 约 1/10 稀有；稀有物必为未开启锁箱或 1 次新卡；另实际杀死一/二/三级守卫并用延迟回调检查真实 `ItemEntity` 掉落。
 3. **巡逻队**：验证每级人数 4–5 / 5–6 / 6–7、同队共享 team id、成员守卫等级/巡逻等级/持久化/装备/食物；验证每级每分钟 1/20 频率；用真实巡逻守卫验证 3 个巡逻等级 × 4 个通缉等级的猎杀矩阵。
 4. **五波通缉事件**：验证 1/10 触发概率函数；真实启动事件后逐波检查 5–6 名三级守卫、强制追踪玩家；杀死全部 5 波后获得永久 Attachment + 无限时长小偷英雄效果，且移除效果后能从 Attachment 恢复；验证玩家死亡会结束事件并移除剩余守卫。
 5. **小偷价格与折扣**：反复随机验证 5 个不重复单次报价、锁箱 40–64、钥匙卡 10–20、新物品状态正确；验证无英雄原价、英雄 25% 折扣（向上取整）、取消英雄恢复原价。
+6. **5 倍耐久**：验证钻石剑每点损耗变为 5、钻石护腿两点损耗变为 10、打火石 64 耐久在第 13 次原版损耗时损坏，以及守卫护甲同样按 5 倍扣除耐久。
+7. **真实开锁入口**：用 `FakePlayer` 对真实放置的锁箱使用匹配钥匙卡，确认真实 `LockedChestBlock.useItemOn` 入口能解锁并消耗一次钥匙卡；再次打开已解锁箱子不会扣新卡。若随机触发通缉事件，测试会清理产生的事件守卫。
+8. **守卫弓手崩溃回归**：直接调用 `GuardEntity.performRangedAttack`（此时 `useItem` 为空，复现 `RangedBowAttackPassiveGoal` 的实际调用时机），确认不再抛出 `Invalid weapon firing an arrow`，能生成箭实体并把弓损坏 5 点（5 倍耐久）。
 
-真实 Minecraft 26.3 客户端测试（[`GuardVillagersClientGameTest`](src/gametest/java/dev/sterner/guardvillagers/test/GuardVillagersClientGameTest.java)）在合并后的单模组上启动通过，客户端加载 `guardvillagers 1.0.0`（显示名 Villagers & Thief），生成三级守卫、打开三级守卫界面、截图并检查日志无资源/Mixin 运行异常。此前对三个独立 jar 的三模组联测还验证了“玩家铁剑攻击守卫 → 护甲每击 ×20 磨损 → 死亡掉落保留耐久”的完整渲染链路，合并保留了该修复和全部相关代码。
+真实 Minecraft 26.3 客户端测试（[`GuardVillagersClientGameTest`](src/gametest/java/dev/sterner/guardvillagers/test/GuardVillagersClientGameTest.java)）在合并后的单模组上启动通过，客户端加载 `guardvillagers 1.0.2`（显示名 Villagers & Thief），覆盖三级守卫与界面、五波通缉事件及 Boss 条、通关后的永久小偷英雄效果、自然巡逻队生成、以及带英雄折扣的小偷交易界面，检查日志无资源/Mixin 运行异常。此前对三个独立 jar 的三模组联测验证了“玩家铁剑攻击守卫 → 护甲按倍率磨损 → 死亡掉落保留耐久”的完整渲染链路，合并保留了该修复和全部相关代码；当前耐久倍率为 **5 倍**。
 
 未做的验证：没有真实等待 20 分钟去统计自然巡逻队刷新次数（用固定随机分布的频率/数量测试代替）；没有在真实客户端手动点击保险柜去等待 10% 通缉触发（测试直接验证概率函数、事件流程和解锁代码调用点）；没有逐一验证每种机构颜色锁箱/钥匙卡掉落的视觉贴图；也没有做服务器重启中途保存五波事件的持久化（事件设计为重启取消）。
 
@@ -146,4 +153,4 @@
 ..\.tools\gradle-9.9.4\bin\gradle.bat --no-daemon --console=plain --init-script ..\.tools\init-mirror.gradle build
 ```
 
-需要 JDK 25、Gradle 9.9.4、Fabric API 0.170.0+26.3。最终交付只安装一个 `villagers-and-thief-1.0.0.jar`。
+需要 JDK 25、Gradle 9.9.4、Fabric API 0.170.0+26.3。最终交付只安装一个 `villagers-and-thief-1.0.2.jar`。
